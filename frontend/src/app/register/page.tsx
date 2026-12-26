@@ -12,7 +12,7 @@ import { displayUz } from "@/lib/uzbek";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, lang, t, showToast } = useApp();
+  const { register, lang, t, user, authLoading, showToast } = useApp();
   const [locations, setLocations] = useState<LocationItem[]>([]);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -31,6 +31,12 @@ export default function RegisterPage() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace("/profile");
+    }
+  }, [authLoading, user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -99,6 +105,9 @@ export default function RegisterPage() {
             <BrandLogo className="w-10 h-10" />
             <div>
               <h1 className="font-display text-4xl leading-[1.14] pb-1">{t.nav.register}</h1>
+              <p className="text-xs text-[var(--muted)] mt-2">
+                Röyxatdan ötgan har bir kişi oddiy foydalanuvçi böladi.
+              </p>
               <div className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--vermilion)] border border-[var(--hairline)] px-2.5 py-1 mt-2">
                 <GiftIcon className="w-3.5 h-3.5 text-[var(--vermilion)]" />
                 <span>Bonus: +60 DAQ</span>

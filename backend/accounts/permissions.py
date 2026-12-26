@@ -1,14 +1,18 @@
 from rest_framework import permissions
 
 
-class IsAdminOrModerator(permissions.BasePermission):
+class IsPlatformAdmin(permissions.BasePermission):
+    """Only the platform administrator can manage BIR SOAT."""
+
     def has_permission(self, request, view):
+        user = request.user
         return bool(
-            request.user
-            and request.user.is_authenticated
-            and (
-                request.user.role in ("admin", "moderator")
-                or request.user.is_staff
-                or request.user.is_superuser
-            )
+            user
+            and user.is_authenticated
+            and user.is_active
+            and user.role == "admin"
         )
+
+
+# Backward-compatible name used across the API.
+IsAdminOrModerator = IsPlatformAdmin

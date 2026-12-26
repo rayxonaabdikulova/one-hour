@@ -167,6 +167,13 @@ export default function ExchangesPage() {
         subtitle="Yordam sörovlaringiz va faol vaqt almaşinuvlarini şu yerdan boşqaring."
       />
 
+      <div className="border border-[var(--hairline)] bg-[var(--surface-tint)] p-5 text-sm text-[var(--muted)] space-y-2">
+        <p className="font-medium text-[var(--obsidian)]">Dars yoki yordam qanday ötkaziladi</p>
+        <p>1. Yordam beruvçi e’lon joylaydi. Yordam oluvçi şu e’longa sörov yuboradi.</p>
+        <p>2. Yordam beruvçi sörovni şu yerda, Kiruvçi bölimida qabul qiladi.</p>
+        <p>3. Dars yoki yordam ötgandan keyin ikkala tomon ham tasdiqlaydi. Şundan keyin kredit ötkaziladi.</p>
+      </div>
+
       <div className="relative flex items-center gap-6 overflow-x-auto border-b border-[var(--hairline)]">
         {tabs.map((item) => (
           <button
@@ -312,7 +319,7 @@ export default function ExchangesPage() {
                       )}
 
                       {ex.status === "disputed" && (
-                        <StatusBadge tone="danger">Nizo · moderator körib çiqadi</StatusBadge>
+                        <StatusBadge tone="danger">Nizo · administrator körib çiqadi</StatusBadge>
                       )}
                     </article>
                   );

@@ -3,7 +3,9 @@ from django.db.models import Q
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
+from accounts.permissions import IsPlatformAdmin
 from notifications.services import notify
 from wallet.services import execute_exchange_transfer
 from .models import Exchange
@@ -83,6 +85,48 @@ class ExchangeViewSet(viewsets.ReadOnlyModelViewSet):
         notify(
             other,
             "Almashinuv bo'yicha nizo ochildi",
-            f"'{exchange.request.offer.title}' almashinuvi tekshiruvga yuborildi. Moderator ko'rib chiqadi.",
+            f"'{exchange.request.offer.title}' almashinuvi tekshiruvga yuborildi. Administrator ko'rib chiqadi.",
         )
+        return Response(ExchangeSerializer(exchange, context={"request": request}).data)
+
+
+class AdminDisputeListView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def get(self, request):
+        exchanges = (
+            Exchange.objects.filter(status=Exchange.Status.DISPUTED)
+            .select_related("request__offer", "provider__profile", "receiver__profile")
+            .prefetch_related("reviews")
+        )
+        return Response(ExchangeSerializer(exchanges, many=True, context={"request": request}).data)
+
+
+class AdminDisputeResolveView(APIView):
+    permission_classes = [IsPlatformAdmin]
+
+    def post(self, request, pk):
+        exchange = Exchange.objects.select_related("request").filter(pk=pk).first()
+        if not exchange:
+            return Response({"detail": "Almashinuv topilmadi."}, status=status.HTTP_404_NOT_FOUND)
+        if exchange.status != Exchange.Status.DISPUTED:
+            return Response({"detail": "Faqat nizoli almashinuv ko'rib chiqiladi."}, status=status.HTTP_400_BAD_REQUEST)
+
+        action = request.data.get("action")
+        if action == "resume":
+            exchange.status = Exchange.Status.IN_PROGRESS
+            exchange.save(update_fields=["status"])
+            detail = "Nizo yopildi, almashinuv yana jarayonga qaytarildi."
+        elif action == "cancel":
+            exchange.status = Exchange.Status.CANCELLED
+            exchange.save(update_fields=["status"])
+            help_req = exchange.request
+            help_req.status = help_req.Status.CANCELLED
+            help_req.save(update_fields=["status"])
+            detail = "Nizoli almashinuv bekor qilindi. Kredit o'tkazilmadi."
+        else:
+            return Response({"detail": "Noma'lum amal."}, status=status.HTTP_400_BAD_REQUEST)
+
+        notify(exchange.provider, "Nizo ko'rib chiqildi", detail)
+        notify(exchange.receiver, "Nizo ko'rib chiqildi", detail)
         return Response(ExchangeSerializer(exchange, context={"request": request}).data)

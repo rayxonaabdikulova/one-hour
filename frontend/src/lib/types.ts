@@ -51,8 +51,8 @@ export interface ProfileData {
 
 export interface UserSummary {
   id: number;
-  email: string;
-  phone: string;
+  email?: string;
+  phone?: string;
   role: "user" | "verified_user" | "moderator" | "admin";
   full_name: string;
   avatar: string;
@@ -74,6 +74,16 @@ export interface UserDetail {
   skills: UserSkillItem[];
   balance_minutes: number;
   balance_credits: number;
+  rating_avg: number;
+  reviews_count: number;
+  completed_exchanges_count: number;
+}
+
+export interface PublicUserDetail {
+  id: number;
+  role: "user" | "verified_user" | "moderator" | "admin";
+  profile: ProfileData | null;
+  skills: UserSkillItem[];
   rating_avg: number;
   reviews_count: number;
   completed_exchanges_count: number;

@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import {
   AdminStats,
   CategoryItem,
+  ExchangeItem,
   OfferItem,
   ReportItem,
   TransactionItem,
@@ -15,7 +16,13 @@ import {
 import { formatMinutesToCredits } from "@/locales/translations";
 
 type Tab =
-  "overview" | "users" | "offers" | "reports" | "transactions" | "categories";
+  | "overview"
+  | "users"
+  | "offers"
+  | "reports"
+  | "disputes"
+  | "transactions"
+  | "categories";
 
 export default function AdminPanelPage() {
   const { t, user, authLoading, showToast } = useApp();
@@ -24,6 +31,7 @@ export default function AdminPanelPage() {
   const [users, setUsers] = useState<UserDetail[]>([]);
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [reports, setReports] = useState<ReportItem[]>([]);
+  const [disputes, setDisputes] = useState<ExchangeItem[]>([]);
   const [txs, setTxs] = useState<TransactionItem[]>([]);
   const [categories, setCategories] = useState<CategoryItem[]>([]);
   const [newCat, setNewCat] = useState({
@@ -33,16 +41,16 @@ export default function AdminPanelPage() {
     icon: "sparkles",
   });
 
-  const isAdmin =
-    !!user && (user.role === "admin" || user.role === "moderator");
+  const isAdmin = !!user && user.role === "admin";
 
   const loadAll = useCallback(async () => {
     if (!isAdmin) return;
-    const [s, u, o, r, tx, c] = await Promise.all([
+    const [s, u, o, r, d, tx, c] = await Promise.all([
       apiFetch<AdminStats>("/auth/admin/stats/").catch(() => null),
       apiFetch<UserDetail[]>("/auth/admin/users/").catch(() => []),
       apiFetch<OfferItem[]>("/offers/?all=1").catch(() => []),
       apiFetch<ReportItem[]>("/reviews/admin/reports/").catch(() => []),
+      apiFetch<ExchangeItem[]>("/exchanges/admin/disputes/").catch(() => []),
       apiFetch<TransactionItem[]>("/wallet/admin/transactions/").catch(
         () => [],
       ),
@@ -52,6 +60,7 @@ export default function AdminPanelPage() {
     setUsers(u);
     setOffers(o);
     setReports(r);
+    setDisputes(d);
     setTxs(tx);
     setCategories(c);
   }, [isAdmin]);
@@ -60,14 +69,22 @@ export default function AdminPanelPage() {
     loadAll();
   }, [loadAll]);
 
-  if (!authLoading && !isAdmin) {
+  if (authLoading) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center text-sm text-[var(--muted)]">
+        Yuklanmoqda...
+      </div>
+    );
+  }
+
+  if (!isAdmin) {
     return (
       <div className="max-w-lg mx-auto px-4 py-16 text-center space-y-4">
         <h1 className="font-display text-4xl leading-[1.14] pb-1 text-[var(--obsidian)]">
-          Faqat administrator va moderatorlar uçun
+          Faqat administrator uçun
         </h1>
         <p className="text-sm text-[var(--muted)]">
-          Demo: <code>admin@birsoat.uz</code> / <code>Admin1234!</code>
+          Bu sahifa faqat platforma egasi uçun. Oddiy foydalanuvçilar bu yerga kira olmaydi.
         </p>
         <Link
           href="/login"
@@ -122,6 +139,19 @@ export default function AdminPanelPage() {
     }
   };
 
+  const disputeAction = async (id: number, action: "resume" | "cancel") => {
+    try {
+      await apiFetch(`/exchanges/admin/disputes/${id}/resolve/`, {
+        method: "POST",
+        body: JSON.stringify({ action }),
+      });
+      showToast(action === "resume" ? "Almaşinuv jarayonga qaytarildi." : "Nizoli almaşinuv bekor qilindi.");
+      await loadAll();
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : "Xatolik", "error");
+    }
+  };
+
   const addCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
@@ -145,6 +175,7 @@ export default function AdminPanelPage() {
       key: "reports",
       label: `Şikoyatlar (${reports.filter((r) => r.status === "open").length})`,
     },
+    { key: "disputes", label: `Nizolar (${disputes.length})` },
     { key: "transactions", label: "Tranzaksiyalar" },
     { key: "categories", label: "Kategoriyalar" },
   ];
@@ -366,6 +397,43 @@ export default function AdminPanelPage() {
                     {t.statuses[st]}
                   </button>
                 ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {tab === "disputes" && (
+        <div className="space-y-3">
+          {disputes.length === 0 && (
+            <div className="bg-[var(--cream)] border border-[var(--hairline)] p-8 text-center text-sm text-[var(--muted)]">
+              Oçiq nizolar yöq.
+            </div>
+          )}
+          {disputes.map((ex) => (
+            <div
+              key={ex.id}
+              className="bg-[var(--cream)] border border-[var(--hairline)] p-5 space-y-3"
+            >
+              <div className="text-sm font-bold text-[var(--obsidian)]">
+                #{ex.id} · {ex.offer_title}
+              </div>
+              <div className="text-xs text-[var(--muted)]">
+                {ex.provider_detail.full_name} → {ex.receiver_detail.full_name} · {ex.actual_minutes} daq
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => disputeAction(ex.id, "resume")}
+                  className="text-xs font-bold px-3 py-1.5 bg-[var(--surface-tint)] text-[var(--obsidian)] cursor-pointer"
+                >
+                  Jarayonga qaytariş
+                </button>
+                <button
+                  onClick={() => disputeAction(ex.id, "cancel")}
+                  className="text-xs font-bold px-3 py-1.5 bg-rose-50 text-rose-700 cursor-pointer"
+                >
+                  Bekor qiliş
+                </button>
               </div>
             </div>
           ))}

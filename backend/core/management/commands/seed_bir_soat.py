@@ -1,3 +1,5 @@
+import os
+import secrets
 from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
@@ -24,9 +26,11 @@ class Command(BaseCommand):
     help = "Seeds realistic Tashkent community data for BIR SOAT platform"
 
     def handle(self, *args, **options):
-        if User.objects.filter(email="admin@birsoat.uz").exists():
+        if User.objects.filter(email="madina@birsoat.uz").exists():
             self.stdout.write(self.style.WARNING("BIR SOAT seed data already exists. Skipping."))
             return
+
+        sample_password = os.getenv("SEED_DEMO_PASSWORD") or secrets.token_urlsafe(18)
 
         # 1. Locations (Tashkent districts & mahallas with GPS coordinates)
         locations_data = [
@@ -108,10 +112,8 @@ class Command(BaseCommand):
             {
                 "email": "admin@birsoat.uz",
                 "phone": "+998901000001",
-                "password": "Admin1234!",
-                "role": User.Role.ADMIN,
-                "is_staff": True,
-                "is_superuser": True,
+                "password": sample_password,
+                "role": User.Role.VERIFIED_USER,
                 "full_name": "Rayxona Karimova",
                 "bio": "BIR SOAT platformasi asoschisi va hamjamiyat koordinatori. Toshkentda o'zaro yordam madaniyatini rivojlantiramiz.",
                 "district": "Mirzo Ulug'bek tumani",
@@ -123,7 +125,7 @@ class Command(BaseCommand):
             {
                 "email": "aziz@birsoat.uz",
                 "phone": "+998901112233",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.VERIFIED_USER,
                 "full_name": "Azizbek Toshmatov",
                 "bio": "Senior Python/Django dasturchi. Talabalarga dasturlash, Git va karyera bo'yicha mamnuniyat bilan yordam beraman.",
@@ -136,7 +138,7 @@ class Command(BaseCommand):
             {
                 "email": "madina@birsoat.uz",
                 "phone": "+998902223344",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.VERIFIED_USER,
                 "full_name": "Madina Abdullayeva",
                 "bio": "Ingliz tili o'qituvchisi (IELTS 8.0) va Figma dizayner. Suhbat amaliyoti va prezentatsiyalar tayyorlashda yordam beraman.",
@@ -149,7 +151,7 @@ class Command(BaseCommand):
             {
                 "email": "jasur@birsoat.uz",
                 "phone": "+998903334455",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.USER,
                 "full_name": "Jasur Rahimov",
                 "bio": "TATU 3-kurs talabasi. Kompyuterlarni tozalash, Windows/Office sozlash va keksalarga MyGov xizmatlarida ko'maklashaman.",
@@ -162,7 +164,7 @@ class Command(BaseCommand):
             {
                 "email": "dilnoza@birsoat.uz",
                 "phone": "+998904445566",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.VERIFIED_USER,
                 "full_name": "Dilnoza Sobirova",
                 "bio": "Matematika o'qituvchisi va uy bekasi. Maktab o'quvchilari uchun matematika va gul parvarishi bo'yicha maslahatlar beraman.",
@@ -175,7 +177,7 @@ class Command(BaseCommand):
             {
                 "email": "rustam@birsoat.uz",
                 "phone": "+998905556677",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.VERIFIED_USER,
                 "full_name": "Rustam Qodirov",
                 "bio": "Nafaqadagi muhandis va shaxmat ustasi. Uy mebellarini yig'ish, mayda ta'mirlash va bolalarga shaxmat o'rgataman.",
@@ -188,7 +190,7 @@ class Command(BaseCommand):
             {
                 "email": "elena@birsoat.uz",
                 "phone": "+998906667788",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.VERIFIED_USER,
                 "full_name": "Elena Petrova",
                 "bio": "UX-дизайнер и преподаватель русского языка. Помогаю с оформлением портфолио, Figma и разговорным русским.",
@@ -201,7 +203,7 @@ class Command(BaseCommand):
             {
                 "email": "sardor@birsoat.uz",
                 "phone": "+998907778899",
-                "password": "Demo1234!",
+                "password": sample_password,
                 "role": User.Role.USER,
                 "full_name": "Sardorbek Nurmatov",
                 "bio": "Moliyaviy tahlilchi va havaskor yuguruvchi. Excel jadvallar, kichik biznes hisoboti va ertalabki mashqlarda yordam beraman.",
@@ -221,8 +223,8 @@ class Command(BaseCommand):
                 password=spec["password"],
                 role=spec["role"],
                 is_email_verified=spec["verified"],
-                is_staff=spec.get("is_staff", False),
-                is_superuser=spec.get("is_superuser", False),
+                is_staff=False,
+                is_superuser=False,
             )
             Profile.objects.create(
                 user=user,

@@ -79,6 +79,11 @@ function OffersContent() {
 
   return (
     <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-8">
+      <div className="border border-[var(--hairline)] bg-[var(--surface-tint)] p-5 text-sm text-[var(--muted)] space-y-1">
+        <p className="font-medium text-[var(--obsidian)]">Kimdir kimdirga qanday dars ötadi</p>
+        <p>E’lonni tanlang, uçraşuv vaqtini belgilang va sörov yuboring. Yordam beruvçi qabul qilgaç, dars yoki yordam boshlanadi. Yakunda ikkala tomon tasdiqlaydi.</p>
+      </div>
+
       <PageHeader
         eyebrow={t.tashkentPilot}
         title={t.nav.offers}

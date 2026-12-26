@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useApp } from "@/contexts/AppContext";
 import { apiFetch } from "@/lib/api";
-import { OfferItem, ReviewItem, UserDetail } from "@/lib/types";
+import { OfferItem, PublicUserDetail, ReviewItem } from "@/lib/types";
 import { getSkillName } from "@/locales/translations";
 import { displayUz } from "@/lib/uzbek";
 import { OfferCard } from "@/components/OfferCard";
@@ -17,7 +17,7 @@ export default function PublicProfilePage() {
   const { lang, t } = useApp();
   const userId = params?.id as string;
 
-  const [profileUser, setProfileUser] = useState<UserDetail | null>(null);
+  const [profileUser, setProfileUser] = useState<PublicUserDetail | null>(null);
   const [offers, setOffers] = useState<OfferItem[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,7 +25,7 @@ export default function PublicProfilePage() {
   useEffect(() => {
     if (!userId) return;
     Promise.all([
-      apiFetch<UserDetail>(`/auth/users/${userId}/`),
+      apiFetch<PublicUserDetail>(`/auth/users/${userId}/`),
       apiFetch<OfferItem[]>(`/offers/?user=${userId}`).catch(() => []),
       apiFetch<ReviewItem[]>(`/reviews/?user=${userId}`).catch(() => []),
     ])
@@ -63,7 +63,7 @@ export default function PublicProfilePage() {
   }
 
   const name =
-    profileUser.profile?.full_name || profileUser.email.split("@")[0];
+    profileUser.profile?.full_name || "Foydalanuvçi";
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">

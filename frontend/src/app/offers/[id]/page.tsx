@@ -122,7 +122,7 @@ export default function OfferDetailPage() {
       });
       setReportOpen(false);
       setReportReason("");
-      showToast("Şikoyatingiz moderatorlarga yuborildi.", "info");
+      showToast("Şikoyatingiz administratorga yuborildi.", "info");
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : "Xatolik", "error");
     }

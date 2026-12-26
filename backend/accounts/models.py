@@ -21,12 +21,22 @@ class UserManager(BaseUserManager):
     def create_user(self, email, phone, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", False)
         extra_fields.setdefault("is_superuser", False)
+        extra_fields.setdefault("role", User.Role.USER)
+        # Public registration and ordinary account creation never grant admin rights.
+        if not extra_fields.get("is_superuser"):
+            extra_fields["is_staff"] = False
+            extra_fields["is_superuser"] = False
+            if extra_fields.get("role") in (User.Role.ADMIN, User.Role.MODERATOR):
+                extra_fields["role"] = User.Role.USER
         return self._create_user(email, phone, password, **extra_fields)
 
     def create_superuser(self, email, phone, password=None, **extra_fields):
         extra_fields.setdefault("is_staff", True)
         extra_fields.setdefault("is_superuser", True)
         extra_fields.setdefault("role", User.Role.ADMIN)
+        extra_fields["is_staff"] = True
+        extra_fields["is_superuser"] = True
+        extra_fields["role"] = User.Role.ADMIN
         return self._create_user(email, phone, password, **extra_fields)
 
 

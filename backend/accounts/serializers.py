@@ -24,8 +24,6 @@ class UserSummarySerializer(serializers.ModelSerializer):
         model = User
         fields = (
             "id",
-            "email",
-            "phone",
             "role",
             "full_name",
             "avatar",
@@ -111,6 +109,39 @@ class UserDetailSerializer(serializers.ModelSerializer):
         )
 
 
+class PublicUserDetailSerializer(serializers.ModelSerializer):
+    profile = ProfileSerializer(read_only=True)
+    skills = UserSkillSerializer(source="user_skills", many=True, read_only=True)
+    rating_avg = serializers.SerializerMethodField()
+    reviews_count = serializers.SerializerMethodField()
+    completed_exchanges_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "role",
+            "profile",
+            "skills",
+            "rating_avg",
+            "reviews_count",
+            "completed_exchanges_count",
+        )
+
+    def get_rating_avg(self, obj):
+        agg = obj.received_reviews.aggregate(avg=Avg("rating"))
+        return round(agg["avg"], 1) if agg["avg"] else 0.0
+
+    def get_reviews_count(self, obj):
+        return obj.received_reviews.count()
+
+    def get_completed_exchanges_count(self, obj):
+        return (
+            obj.provided_exchanges.filter(status="completed").count()
+            + obj.received_exchanges.filter(status="completed").count()
+        )
+
+
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
     phone = serializers.CharField(max_length=20)
@@ -147,6 +178,9 @@ class RegisterSerializer(serializers.Serializer):
             email=validated_data["email"],
             phone=validated_data["phone"],
             password=validated_data["password"],
+            role=User.Role.USER,
+            is_staff=False,
+            is_superuser=False,
         )
 
         location = Location.objects.filter(pk=location_id).first() if location_id else Location.objects.first()

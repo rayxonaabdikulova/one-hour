@@ -245,3 +245,53 @@ class BirSoatFullFlowTests(APITestCase):
         self.assertEqual(ok.status_code, 201)
         self.assertEqual(TimeWallet.objects.get(user_id=u1["user"]["id"]).balance_minutes, 30)
         self.assertEqual(TimeWallet.objects.get(user_id=u2["user"]["id"]).balance_minutes, 90)
+
+    def test_public_profile_hides_private_contact_and_balance(self):
+        data = self._register("public@birsoat.uz", "+998909990011", "Public User")
+        res = self.client.get(f"/api/auth/users/{data['user']['id']}/")
+        self.assertEqual(res.status_code, 200)
+        self.assertNotIn("email", res.data)
+        self.assertNotIn("phone", res.data)
+        self.assertNotIn("balance_minutes", res.data)
+
+        offer_user = self.client.get("/api/offers/")
+        self.assertEqual(offer_user.status_code, 200)
+
+    def test_register_cannot_create_admin_and_only_admin_opens_panel(self):
+        created = self.client.post(
+            "/api/auth/register/",
+            {
+                "email": "member@birsoat.uz",
+                "phone": "+998909990022",
+                "password": "Password123!",
+                "full_name": "Oddiy Azo",
+                "location_id": self.location.id,
+                "preferred_language": "uz",
+                "is_adult_confirmed": True,
+                "role": "admin",
+            },
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
+        self.assertEqual(created.data["user"]["role"], "user")
+
+        self._auth(created.data["access"])
+        denied = self.client.get("/api/auth/admin/stats/")
+        self.assertEqual(denied.status_code, 403)
+
+        admin = User.objects.create_superuser(
+            email="owner@birsoat.uz",
+            phone="+998909990033",
+            password="OwnerPass123!",
+        )
+        login = self.client.post(
+            "/api/auth/login/",
+            {"identifier": "owner@birsoat.uz", "password": "OwnerPass123!"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.data["user"]["role"], "admin")
+        self._auth(login.data["access"])
+        stats = self.client.get("/api/auth/admin/stats/")
+        self.assertEqual(stats.status_code, 200)
+        self.assertTrue(admin.is_superuser)

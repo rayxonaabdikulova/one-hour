@@ -20,4 +20,4 @@
 - **Guest** — e’lonlarni ko‘rish va qidirish.
 - **User** — ro‘yxatdan o‘tish, e’lon yaratish, so‘rov yuborish, vaqt almashish va baho qoldirish.
 - **Verified User** — tasdiqlangan ishonchli hamjamiyat a’zosi.
-- **Moderator / Administrator** — foydalanuvchilar, e’lonlar, shikoyatlar, kategoriyalar va tranzaksiyalarni nazorat qilish.
+- **Administrator** — faqat platforma egasi. Foydalanuvchilar, e’lonlar, shikoyatlar, nizolar, kategoriyalar va tranzaksiyalarni nazorat qiladi. Boshqa barcha odamlar oddiy foydalanuvchi sifatida kiradi.

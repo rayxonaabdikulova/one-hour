@@ -50,6 +50,14 @@ class HelpRequestViewSet(viewsets.ModelViewSet):
                 f"Hamyon sahifasida homiylik fondidan yordam so'rang."
             )
 
+        already_open = HelpRequest.objects.filter(
+            offer=offer,
+            requester=self.request.user,
+            status__in=[HelpRequest.Status.PENDING, HelpRequest.Status.ACCEPTED],
+        ).exists()
+        if already_open:
+            raise ValidationError("Bu e'lon uchun sizda allaqachon ochiq so'rov bor.")
+
         req = serializer.save(requester=self.request.user, provider=offer.user)
         requester_name = getattr(getattr(self.request.user, "profile", None), "full_name", self.request.user.email)
         notify(
@@ -66,6 +74,19 @@ class HelpRequestViewSet(viewsets.ModelViewSet):
             return Response({"detail": "Faqat taklif egasi qabul qila oladi."}, status=status.HTTP_403_FORBIDDEN)
         if help_req.status != HelpRequest.Status.PENDING:
             return Response({"detail": "Faqat kutilayotgan so'rov qabul qilinadi."}, status=status.HTTP_400_BAD_REQUEST)
+
+        requester_wallet = ensure_wallet(help_req.requester)
+        needed = help_req.offer.duration_minutes
+        if requester_wallet.balance_minutes < needed:
+            return Response(
+                {
+                    "detail": (
+                        f"So'rovchini hisobida yetarli kredit yo'q "
+                        f"(mavjud: {requester_wallet.balance_minutes} daq, kerak: {needed} daq)."
+                    )
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         help_req.status = HelpRequest.Status.ACCEPTED
         help_req.save(update_fields=["status"])

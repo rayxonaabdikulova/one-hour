@@ -23,7 +23,10 @@ class OfferViewSet(viewsets.ModelViewSet):
 
         mine = params.get("mine")
         user_id = params.get("user")
-        include_all = params.get("all") == "1"
+        is_admin = bool(
+            self.request.user.is_authenticated and self.request.user.role == "admin"
+        )
+        include_all = params.get("all") == "1" and is_admin
 
         if mine == "1" and self.request.user.is_authenticated:
             qs = qs.filter(user=self.request.user)
@@ -77,9 +80,9 @@ class OfferViewSet(viewsets.ModelViewSet):
 
     def _check_owner_or_admin(self, instance):
         user = self.request.user
-        is_mod = user.role in ("admin", "moderator") or user.is_staff
-        if instance.user_id != user.id and not is_mod:
-            raise PermissionDenied("Faqat e'lon egasi yoki moderator o'zgartira oladi.")
+        is_admin = user.is_authenticated and user.role == "admin"
+        if instance.user_id != user.id and not is_admin:
+            raise PermissionDenied("Faqat e'lon egasi yoki administrator o'zgartira oladi.")
 
     def perform_update(self, serializer):
         self._check_owner_or_admin(self.get_object())

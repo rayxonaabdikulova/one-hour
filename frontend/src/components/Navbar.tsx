@@ -28,7 +28,7 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const isAdmin = user && (user.role === "admin" || user.role === "moderator");
+  const isAdmin = user?.role === "admin";
   const isHome = pathname === "/";
 
   const navLinks = [

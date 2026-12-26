@@ -18,6 +18,8 @@ def main():
 
     run([sys.executable, "manage.py", "migrate", "--noinput"], env)
     run([sys.executable, "manage.py", "seed_bir_soat"], env)
+    if env.get("OWNER_ADMIN_EMAIL") and env.get("OWNER_ADMIN_PASSWORD") and env.get("OWNER_ADMIN_PHONE"):
+        run([sys.executable, "manage.py", "ensure_owner_admin"], env)
 
 
 if __name__ == "__main__":

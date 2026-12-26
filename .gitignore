@@ -12,6 +12,9 @@ frontend/out/
 .env
 .env.local
 .env.*.local
+backend/.owner-access
+backend/.owner-access.*
+.owner-access
 frontend/.env
 frontend/.env.local
 frontend/.env.*.local

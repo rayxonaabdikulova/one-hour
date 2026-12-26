@@ -19,9 +19,23 @@ from wallet.models import Transaction
 from wallet.services import grant_sponsorship_credits
 from .models import VerificationCode
 from .permissions import IsAdminOrModerator
-from .serializers import LoginSerializer, RegisterSerializer, UserDetailSerializer
+from .serializers import (
+    LoginSerializer,
+    PublicUserDetailSerializer,
+    RegisterSerializer,
+    UserDetailSerializer,
+)
 
 User = get_user_model()
+
+
+def _email_delivery_configured() -> bool:
+    backend = (getattr(settings, "EMAIL_BACKEND", "") or "").lower()
+    if "console" in backend or "dummy" in backend:
+        return False
+    if "smtp" in backend and not getattr(settings, "EMAIL_HOST", ""):
+        return False
+    return True
 
 
 def _create_verification_code(user, purpose: str) -> VerificationCode:
@@ -39,11 +53,25 @@ def _create_verification_code(user, purpose: str) -> VerificationCode:
         else "BIR SOAT — Parolni tiklash kodi"
     )
     body = f"Assalomu alaykum!\n\nSizning tasdiqlash kodingiz: {code}\nKod 15 daqiqa davomida amal qiladi."
-    try:
+    if _email_delivery_configured():
+        try:
+            send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=False)
+        except Exception:
+            pass
+    elif settings.DEBUG:
         send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email], fail_silently=True)
-    except Exception:
-        pass
     return vc
+
+
+def _verification_payload(user, vc, sent_detail: str):
+    if settings.DEBUG:
+        return {"detail": sent_detail, "dev_code": vc.code}
+    if not _email_delivery_configured():
+        return {
+            "detail": "Email xizmati hali ulanmagan. Kod yuborilmadi. Administratorga murojaat qiling.",
+            "email_configured": False,
+        }
+    return {"detail": sent_detail, "email_configured": True}
 
 
 class RegisterView(APIView):
@@ -87,10 +115,15 @@ class EmailVerifyRequestView(APIView):
         if request.user.is_email_verified:
             return Response({"detail": "Emailingiz allaqachon tasdiqlangan."})
         vc = _create_verification_code(request.user, VerificationCode.Purpose.EMAIL_VERIFY)
-        payload = {"detail": f"Tasdiqlash kodi {request.user.email} manziliga yuborildi."}
-        if settings.DEBUG:
-            payload["dev_code"] = vc.code
-        return Response(payload)
+        payload = _verification_payload(
+            request.user,
+            vc,
+            f"Tasdiqlash kodi {request.user.email} manziliga yuborildi.",
+        )
+        status_code = status.HTTP_200_OK
+        if not settings.DEBUG and not _email_delivery_configured():
+            status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response(payload, status=status_code)
 
 
 class EmailVerifyConfirmView(APIView):
@@ -127,10 +160,15 @@ class PasswordResetRequestView(APIView):
         if not user:
             return Response({"detail": "Bunday foydalanuvchi topilmadi."}, status=status.HTTP_404_NOT_FOUND)
         vc = _create_verification_code(user, VerificationCode.Purpose.PASSWORD_RESET)
-        payload = {"detail": f"Tiklash kodi {user.email} manziliga yuborildi."}
-        if settings.DEBUG:
-            payload["dev_code"] = vc.code
-        return Response(payload)
+        payload = _verification_payload(
+            user,
+            vc,
+            f"Tiklash kodi {user.email} manziliga yuborildi.",
+        )
+        status_code = status.HTTP_200_OK
+        if not settings.DEBUG and not _email_delivery_configured():
+            status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return Response(payload, status=status_code)
 
 
 class PasswordResetConfirmView(APIView):
@@ -187,7 +225,7 @@ class PublicUserDetailView(APIView):
         )
         if not user:
             return Response({"detail": "Foydalanuvchi topilmadi."}, status=status.HTTP_404_NOT_FOUND)
-        return Response(UserDetailSerializer(user).data)
+        return Response(PublicUserDetailSerializer(user).data)
 
 
 class PublicStatsView(APIView):
@@ -265,6 +303,8 @@ class AdminUserActionView(APIView):
         elif action == "toggle_active":
             if target.id == request.user.id:
                 return Response({"detail": "O'zingizni bloklay olmaysiz."}, status=status.HTTP_400_BAD_REQUEST)
+            if target.role == User.Role.ADMIN:
+                return Response({"detail": "Administrator hisobini bloklab bo'lmaydi."}, status=status.HTTP_400_BAD_REQUEST)
             target.is_active = not target.is_active
             target.save(update_fields=["is_active"])
         elif action == "grant_sponsorship":

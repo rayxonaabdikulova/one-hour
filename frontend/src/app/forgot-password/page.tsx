@@ -24,7 +24,7 @@ export default function ForgotPasswordPage() {
     setError("");
     setSubmitting(true);
     try {
-      const res = await apiFetch<{ detail: string; dev_code?: string }>(
+      const res = await apiFetch<{ detail: string; dev_code?: string; email_configured?: boolean }>(
         "/auth/password-reset/request/",
         {
           method: "POST",
@@ -119,7 +119,7 @@ export default function ForgotPasswordPage() {
           <form onSubmit={handleConfirmReset} className="space-y-4">
             {devCode && (
               <div className="bg-[var(--surface-tint)] border border-[var(--hairline)] p-3 text-xs text-[var(--obsidian)]">
-                Lokal sinov rejimi (Dev): sizning tasdiqlaş kodingiz —{" "}
+                Lokal sinov rejimi: sizning tasdiqlaş kodingiz —{" "}
                 <strong className="font-mono text-sm">{devCode}</strong>
               </div>
             )}

@@ -52,6 +52,7 @@ pip install -r requirements.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py seed_bir_soat
+python manage.py ensure_owner_admin
 python manage.py runserver
 ```
 
@@ -72,14 +73,18 @@ Frontend: [http://localhost:3000](http://localhost:3000)
 
 `NEXT_PUBLIC_API_URL` lokal uchun `http://127.0.0.1:8000/api` bo‘lishi kerak.
 
-## Demo hisoblar
+## Hisoblar va rollar
 
-| Rol | Email | Parol |
-| --- | --- | --- |
-| Administrator | `admin@birsoat.uz` | `Admin1234!` |
-| Tasdiqlangan yordamchi | `aziz@birsoat.uz` | `Demo1234!` |
-| Foydalanuvchi | `madina@birsoat.uz` | `Demo1234!` |
-| Talaba | `jasur@birsoat.uz` | `Demo1234!` |
+Yangi odamlar `/register` orqali faqat oddiy foydalanuvchi bo‘lib kiradi. Administrator paneli faqat platforma egasiga ochiq.
+
+Administrator hisobi kodda yoki kirish sahifasida ko‘rsatilmaydi. Uni yaratish uchun `backend/.env` ichida quyidagilarni belgilang va `python manage.py ensure_owner_admin` ni ishga tushiring:
+
+- `OWNER_ADMIN_EMAIL`
+- `OWNER_ADMIN_PASSWORD`
+- `OWNER_ADMIN_PHONE`
+- `OWNER_ADMIN_NAME`
+
+Bu buyruq boshqa admin yoki moderator hisoblarini oddiy foydalanuvchiga tushiradi.
 
 ## Jonli sayt (Live Demo)
 
@@ -97,6 +102,7 @@ Frontend: [http://localhost:3000](http://localhost:3000)
 2. Framework: Django
 3. Database: Neon PostgreSQL (`DATABASE_URL`)
 4. Environment: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`
+5. Owner admin: `OWNER_ADMIN_EMAIL`, `OWNER_ADMIN_PASSWORD`, `OWNER_ADMIN_PHONE`, `OWNER_ADMIN_NAME`
 
 Render uchun `backend/build.sh` va `Procfile` ham saqlangan.
 

@@ -1,63 +1,34 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useApp } from "@/contexts/AppContext";
 import { BrandLogo } from "@/components/Icons";
 import { PasswordField } from "@/components/ui";
 
-const DEMO_ACCOUNTS = [
-  {
-    label: "Madina (Foydalanuvçi)",
-    email: "madina@birsoat.uz",
-    pass: "Demo1234!",
-    desc: "Faol almaşinuvni tasdiqlab köriş uçun",
-  },
-  {
-    label: "Azizbek (Tasdiqlangan yordamçi)",
-    email: "aziz@birsoat.uz",
-    pass: "Demo1234!",
-    desc: "Kelgan yordam sörovini qabul qiliş uçun",
-  },
-  {
-    label: "Rayxona (Administrator)",
-    email: "admin@birsoat.uz",
-    pass: "Admin1234!",
-    desc: "Admin va moderatsiya panelini köriş uçun",
-  },
-];
-
 export default function LoginPage() {
   const router = useRouter();
-  const { login, t, showToast } = useApp();
+  const { login, t, user, authLoading, showToast } = useApp();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      router.replace(user.role === "admin" ? "/admin-panel" : "/offers");
+    }
+  }, [authLoading, user, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setSubmitting(true);
     try {
-      await login(identifier, password);
+      const signedIn = await login(identifier, password);
       showToast("Tizimga muvaffaqiyatli kirdingiz!");
-      router.push("/offers");
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Kirişda xatolik yuz berdi");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const quickLogin = async (email: string, pass: string) => {
-    setError("");
-    setSubmitting(true);
-    try {
-      const u = await login(email, pass);
-      showToast(`Xuş kelibsiz, ${u.profile?.full_name || u.email}!`);
-      router.push(u.role === "admin" ? "/admin-panel" : "/exchanges");
+      window.location.assign(signedIn.role === "admin" ? "/admin-panel" : "/offers");
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Kirişda xatolik yuz berdi");
     } finally {
@@ -110,7 +81,7 @@ export default function LoginPage() {
                 autoComplete="username"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="aziz@birsoat.uz yoki +998901112233"
+                placeholder="email@example.uz yoki +998901234567"
                 className="field"
               />
             </div>
@@ -138,26 +109,9 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="pt-5 border-t border-[var(--hairline)] space-y-2">
-            <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[var(--muted)]">
-              Demo hisoblar
-            </p>
-            {DEMO_ACCOUNTS.map((acc) => (
-              <button
-                key={acc.email}
-                type="button"
-                disabled={submitting}
-                onClick={() => quickLogin(acc.email, acc.pass)}
-                className="w-full text-left p-3 border border-[var(--hairline)] hover:border-[var(--obsidian)] transition-colors cursor-pointer disabled:opacity-60"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm">{acc.label}</span>
-                  <span className="font-mono text-[11px] text-[var(--vermilion)] truncate">{acc.email}</span>
-                </div>
-                <div className="text-[11px] text-[var(--muted)] mt-0.5">{acc.desc}</div>
-              </button>
-            ))}
-          </div>
+          <p className="text-sm text-[var(--muted)]">
+            Yangi hisob faqat oddiy foydalanuvchi sifatida ochiladi. Administrator kirişi alohida.
+          </p>
 
           <p className="text-center text-xs text-[var(--muted)]">
             Hisobingiz yöqmi?{" "}
