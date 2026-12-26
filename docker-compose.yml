@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: bir_soat_db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bir_soat}
+      POSTGRES_USER: ${POSTGRES_USER:-bir_soat_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bir_soat_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build: ./backend
+    container_name: bir_soat_backend
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py seed_bir_soat &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "8000:8000"
+    environment:
+      DEBUG: "True"
+      POSTGRES_DB: ${POSTGRES_DB:-bir_soat}
+      POSTGRES_USER: ${POSTGRES_USER:-bir_soat_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bir_soat_pass}
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+    depends_on:
+      - db
+
+  frontend:
+    build: ./frontend
+    container_name: bir_soat_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
