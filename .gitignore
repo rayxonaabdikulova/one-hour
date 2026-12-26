@@ -16,6 +16,12 @@ frontend/.env
 frontend/.env.local
 frontend/.env.*.local
 backend/.env
+backend/.env.local
+
+# Vercel
+.vercel
+frontend/.vercel
+backend/.vercel
 
 # Python
 __pycache__/

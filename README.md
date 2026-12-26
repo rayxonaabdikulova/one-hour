@@ -83,22 +83,22 @@ Frontend: [http://localhost:3000](http://localhost:3000)
 
 ## Jonli sayt (Live Demo)
 
-Hozircha joylashtirilmagan. Deploydan keyin havolalarni shu yerga yozing:
-
-- **Frontend (Vercel):** `PASTE_VERCEL_FRONTEND_URL_HERE`
-- **API (Render):** `PASTE_RENDER_API_URL_HERE`
+- **Frontend:** [https://bir-soat.vercel.app](https://bir-soat.vercel.app)
+- **API:** [https://bir-soat-api.vercel.app/api](https://bir-soat-api.vercel.app/api)
 
 ### Vercel (frontend)
 
 1. Root Directory: `frontend`
-2. Environment variable: `NEXT_PUBLIC_API_URL=https://your-backend.onrender.com/api`
+2. Environment variable: `NEXT_PUBLIC_API_URL=https://bir-soat-api.vercel.app/api`
 
-### Render (backend)
+### Vercel (backend)
 
 1. Root Directory: `backend`
-2. Build Command: `bash build.sh`
-3. Start Command: `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`
+2. Framework: Django
+3. Database: Neon PostgreSQL (`DATABASE_URL`)
 4. Environment: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS`, `DATABASE_URL`
+
+Render uchun `backend/build.sh` va `Procfile` ham saqlangan.
 
 ## Muallif
 
